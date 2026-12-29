@@ -4,8 +4,8 @@
 // 更新とデータ保存のため、絶対に移動・改名しないこと。
 const LOOMA_VERSION = Object.freeze({
   site: '1.40.1',
-  pc: '1.90',
-  mobile: '1.90m',
+  pc: '1.91',
+  mobile: '1.91m',
   mobileEdition: 'Looma mobile edition'
 });
 window.LOOMAVERSION = LOOMA_VERSION;
