@@ -793,7 +793,7 @@ body:not(.md-rich) dialog#dlg:not([open]){transform:translateY(40%);opacity:0;po
    (4) 更新履歴 HIST にも、新しい版の文を追加する(SW_NOTES とは別に持っている)。
    (5) 出力は index.html と sw.js の両方。sw.js が変わらないと、ブラウザは更新に気づかず、「新しいバージョンがあります」の帯も出ない。
    詳しくは README.txt。 */
-const SRC0=document.documentElement.outerHTML,APPV='1.92m';
+const SRC0=document.documentElement.outerHTML,APPV='1.92.1m';
 document.getElementById('vr').textContent='v'+APPV;
 const ICONS={
   // ① サイドバー・ドック・プライバシー
@@ -4507,6 +4507,7 @@ HIST.unshift(['v1.89m','2026/12/27',['【追加した項目】','・メモの「
 HIST.unshift(['v1.90m','2026/12/28',["【追加した項目】", "・Androidの共有シートから、メモへ追加できるようになった(下書きが開き、保存するまで残りません)", "・本文中のURLを、表示画面でタップして開けるようになった", "・かんたん入力で「毎週月曜 朝会」などの繰り返しと、「今週中」などの日付の言い方が使える", "・メモを長押しして、フォルダや上の階層へドラッグで移動できる", "・設定で、最後の書き出しからの日数を確認できる（書き出したファイルの読み戻しも確認する）", "【変更した項目】", "・メモの書きかけが自動保存されるように直した(共有からの下書きは、保存を押すまで残りません)", "・メモ画面の上部を1段にまとめて追加は＋ボタンに一本化し、空のときの案内と日付の表示を見やすくした", "・メモのリスト/グリッド切り替えを1つのボタンにまとめ、ボタンの下とパンくずの上下に余白を入れた", "・使い方・仕様と初回ガイドに最近の機能を反映し、言葉をそろえた(編集画面の余分な監視も整理)", "・日付の欄を日本式の表示にし、ダークモードの文字をどのテーマカラーでも白系にした", "【削除した項目】", "・ありません"].join('\n')]);
 HIST.unshift(['v1.91m','2026/12/29',['【追加した項目】','・メモの画面に、ほかのタブと同じ動きを付けた(並び替えはカードが滑って移動、閲覧と編集の切り替えもなめらか)','【変更した項目】','・ダイアログの外側を押すと、書いていれば保存、書いていなければそのまま閉じる','・「動き」がオンのときに、テーマ色の文字の色が抜けたり、ダークモードでタブの動きが崩れたりする不具合を直した','【削除した項目】','・ありません'].join('\n')]);
 HIST.unshift(['v1.92m','2026/12/29',['【追加した項目】','・メモの「⋮」メニューに「削除」を追加した(直後は元に戻せる)','・メモとフォルダをピン留めして、一覧の上部に固定できる(「⋮」から)','【変更した項目】','・薄い文字と枠線を濃くし、「⋮」とメニューを見やすくした','・メモのタイトル欄を、囲み枠から下線1本に変えた','・メモを編集中の「⋮」は、編集画面を開いたまま「関連付け・ToDoにする・複製・移動」を出すようにした','・メモの題名を太く大きくし、ボタンの高さと角丸、「?」、カードのアイコンをそろえた','・予定やToDoがないときなどは、案内と次の操作のボタンを出すようにした','・主な操作のボタンと選択中の表示をコーラル色にそろえた','【削除した項目】','・メモの「⋮」メニューの「開く」と「やめる」(開くはカードを押す、閉じるは外側を押す)'].join('\n')]);
+HIST.unshift(['v1.92.1m','2026/12/29',['【追加した項目】','・メモの編集画面の本文にあるURLを、タップ(クリック)で開けるようにした','【変更した項目】','・選択中のタブは背景を塗らず、アイコンだけに色を付けるようにした','・右下の「＋」で出るメニューを、丸い形に戻した','【削除した項目】','・ありません'].join('\n')]);
 (()=>{
 const RE=/https?:\/\/[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]+/g;
 const cut=u=>{for(;;){const c=u.slice(-1),o={')':'(',']':'['}[c];if(".,;:!?'".includes(c)||(o&&u.split(o).length<u.split(c).length))u=u.slice(0,-1);else return u}};
@@ -4711,7 +4712,7 @@ function move(){const l=[[],...mPaths()];
 #main svg.ci92{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:1}
 button:has(>b+.mt)>b{white-space:nowrap;flex:none;min-width:4em}
 /* ボタン: 角丸は --r-m、高さは 40px */
-body:not(.md-rich) button:not(.hq,.k75-add,#fab,.seg>button,[style*="background"]){border-radius:var(--r-m)!important}
+body:not(.md-rich) button:not(.hq,.k75-add,#fab,.seg>button,[style*="background"],#a75 button,#add button,#adds button,#rbadds button){border-radius:var(--r-m)!important}
 body:not(.md-rich) :is(#main,#dlg) :is(.hd,.row,.qb,.seg,.dvt,.dbar82,.sr,.k75-sh-h)>button:not(.hq,.es92b,[data-k]),body:not(.md-rich) :is(#main,#dlg) .seg>button,body:not(.md-rich) .k75-sb .row button{height:40px!important;min-height:40px!important;padding-top:0!important;padding-bottom:0!important;box-sizing:border-box;align-self:center}
 .hq{width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important;padding:0!important;border-radius:50%!important;font-size:13px!important;flex:none}
 /* 空状態: 案内文+次の行動ボタン */
@@ -4725,7 +4726,7 @@ body:not(.md-rich) :is(#main,#dlg) :is(.hd,.row,.qb,.seg,.dvt,.dbar82,.sr,.k75-s
 /* スマホ版: 主要な操作と選択中はコーラル(--ac2) */
 body:not(.md-rich) button.p,body:not(.md-rich) :is(.seg,.row,.dvt)>button.on,body:not(.md-rich) button.chip.on{background:var(--fill2,var(--ac2))!important;border-color:var(--fill2,var(--ac2))!important;color:#fff!important}
 body:not(.md-rich) button.on:has(>b+.mt){border-color:var(--ac2)!important}
-body:not(.md-rich) #nav button.on{background:var(--lt)!important;border-radius:var(--r-l)!important}
+
 </style>
 <script>
 /* 1.92: 空状態の型と、検索の見出し位置 */
@@ -4748,5 +4749,23 @@ function fix(){if(MD()==='rich')return;
  document.querySelectorAll('details.da>summary .mt').forEach(e=>{if(has(e,'(なし)'))e.textContent='記録はまだありません'});
  const me=M.querySelector('.me90');if(tab==='memo'&&me&&!me.querySelector('button')){const b=document.createElement('button');b.type='button';b.className='p';b.textContent='＋ メモを書く';b.onclick=()=>openM();me.appendChild(b)}}
 let q=0;new MutationObserver(()=>{if(q)return;q=1;queueMicrotask(()=>{q=0;fix()})}).observe(document.body,{childList:true,subtree:true});fix()})();
+</script>
+<style>
+/* 1.92.1: 現在地はアイコンだけ色づけ(面で塗らない) */
+body:not(.md-rich) #nav button.on{background:transparent!important;border-color:transparent!important;box-shadow:none!important;color:var(--fg)!important}
+body:not(.md-rich) #nav button.on::after{background-color:var(--ac2)!important}
+body:not(.md-rich) #nav button.on svg,html.dk90:not(.md-rich) #nav button.on svg{color:var(--ac2)!important}
+#med a.u90,#dlg .ed81 a.u90{cursor:pointer;-webkit-user-select:none;user-select:all}
+</style>
+<script>
+/* 1.92.1: メモの編集欄のURLもタップで開けるようにする。開いたときに一度だけリンク化(入力中は触らない)。保存はプレーンテキストのまま */
+(()=>{const RE=/https?:\/\/[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]+/g;
+const cut=u=>{for(;;){const c=u.slice(-1),o={')':'(',']':'['}[c];if(".,;:!?'".includes(c)||(o&&u.split(o).length<u.split(c).length))u=u.slice(0,-1);else return u}};
+function linkEd(ed){ed.normalize();const w=document.createTreeWalker(ed,NodeFilter.SHOW_TEXT),L=[];while(w.nextNode())if(!w.currentNode.parentElement.closest('a,figure'))L.push(w.currentNode);
+ for(const n of L){const s=n.data,f=document.createDocumentFragment();let at=0;for(const m of s.matchAll(RE)){const u=cut(m[0]);if(!/^https?:\/\/[^\/]/.test(u))continue;const a=document.createElement('a');a.className='u90';a.setAttribute('href',u);a.target='_blank';a.rel='noopener noreferrer';a.contentEditable='false';a.textContent=u;f.append(s.slice(at,m.index),a);at=m.index+u.length}if(at){f.append(s.slice(at));n.replaceWith(f)}}}
+const seen=new WeakSet(),D=document.getElementById('dlg');
+new MutationObserver(()=>{if(MD()==='rich'||!DR||!DR.m||DR.t)return;D.querySelectorAll('#med,.ed81').forEach(ed=>{if(seen.has(ed)||!ed.textContent)return;seen.add(ed);linkEd(ed)})}).observe(D,{childList:true,subtree:true});
+/* 編集欄の中のリンクは、ここで1回だけ開く(カーソル移動やチェックの切り替えはしない) */
+D.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('#med a.u90,.ed81 a.u90');if(!a)return;e.preventDefault();e.stopPropagation();window.open(a.href,'_blank','noopener,noreferrer')},true)})();
 </script>
 </body></html>

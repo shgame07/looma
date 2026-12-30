@@ -62,3 +62,13 @@ footer a{color:#5a657d;text-decoration:none;margin:0 10px}
 .install{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:20px}
 .install .card{padding:22px 26px}.install p{color:#4c5872;line-height:1.85;font-size:14px;margin-top:6px}
 @media(max-width:640px){#demo-frame{height:560px}}
+
+/* scroll reveal (restored v1.40.2) */
+[data-reveal]{opacity:1;transform:none}
+.reveal-ready [data-reveal]{opacity:0;transform:translateY(18px);transition:opacity .6s ease var(--reveal-delay,0ms),transform .6s ease var(--reveal-delay,0ms)}
+.reveal-ready [data-reveal].is-visible{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.reveal-ready [data-reveal]{transition:none;transform:none;opacity:1}}
+/* preview frame: fixed wide PC rendering scaled to fit */
+#frame-scale{position:relative;overflow:hidden;border-radius:18px;background:#fdfcfa;margin:auto}
+#demo-frame{transform-origin:top left;display:block}
+.framebox{width:100%}

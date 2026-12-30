@@ -3,9 +3,9 @@
 // スマホ版の置き場所（looma-mobile-edition/）は、インストール済み端末の
 // 更新とデータ保存のため、絶対に移動・改名しないこと。
 const LOOMA_VERSION = Object.freeze({
-  site: '1.40.1',
-  pc: '1.92',
-  mobile: '1.92m',
+  site: '1.40.2',
+  pc: '1.92.1',
+  mobile: '1.92.1m',
   mobileEdition: 'Looma mobile edition'
 });
 window.LOOMAVERSION = LOOMA_VERSION;
@@ -22,7 +22,7 @@ document.querySelectorAll('[data-mobile-series]').forEach(el => {
     LOOMA_VERSION.mobile.replace(/m$/, '') + 'シリーズ';
 });
 document.querySelectorAll('[data-download-pc]').forEach(el => {
-  const file = 'looma-v1_' + LOOMA_VERSION.pc.slice(2).replace('.', '_') + '.html';
+  const file = 'looma-v1_' + LOOMA_VERSION.pc.slice(2).replaceAll('.', '_') + '.html';
   el.href = file;
   if (el.hasAttribute('download')) el.download = 'Looma-' + file.slice(6);
 });
