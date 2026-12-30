@@ -20,11 +20,11 @@
    ・SW_NOTES : 画面の「更新前の確認」に出す更新内容(1項目=1行。必ず【追加した項目】【変更した項目】【削除した項目】の3つに分け、ないときは「・ありません」)
    キャッシュ名(C)も SW_VER から自動で決まるので、ほかは触らなくてよい。
    =================================================================== */
-const SW_VER='1.92.1m';
+const SW_VER='1.92.2m';
 const SW_NOTES=[
-'【追加した項目】','・メモの編集画面の本文にあるURLを、タップ(クリック)で開けるようにした','【変更した項目】','・選択中のタブは背景を塗らず、アイコンだけに色を付けるようにした','・右下の「＋」で出るメニューを、丸い形に戻した','【削除した項目】','・ありません'
+'【追加した項目】','・お試し版(C版)を、説明書入りのzipで受け取れるようにした(記録はスマホ版と別に保管)','【変更した項目】','・「開発者向け」の案内を短くし、説明書へ案内するようにした','【削除した項目】','・ありません'
 ];
-const P='looma:'+self.registration.scope+':',C=P+SW_VER+'-c',F=['./','index.html','manifest.json','icon-180.png','icon-192.png','icon-512.png','icon-maskable-192.png','icon-maskable-512.png'];
+const P='looma:'+self.registration.scope+':',C=P+SW_VER+'-c',F=['./','index.html','manifest.json','icon-180.png','icon-192.png','icon-512.png','icon-maskable-192.png','icon-maskable-512.png','manual-c.pdf'];
 /* v1.76m: インストール直後に勝手に切り替えない。画面の「更新」を押したときだけ(SKIP_WAITING)切り替わる */
 /* v1.78m: 必要なファイルを、ネットワークから「最新のもの」で全部取れたときだけインストール完了にする(ブラウザの古い保存を使わない・1つでも失敗したら、この版は入れない) */
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(F.map(u=>fetch(new Request(u,{cache:'reload'})).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return c.put(u,r)})))))});

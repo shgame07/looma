@@ -4,7 +4,7 @@
 <meta name="description" content="Loomaは日報・予定・ToDo・メモ・日記をひとつの流れで保管するアプリ。アカウント登録なし、データは端末の中に暗号化して残ります。無料・広告なし。">
 <title>Looma｜どこにも預けたくない記録を、自分だけの置き場所へ。</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22201%20201%20622%20622%22%3E%3Crect%20x%3D%22201%22%20y%3D%22201%22%20width%3D%22622%22%20height%3D%22622%22%20rx%3D%22112%22%20fill%3D%22%23f6f6f1%22/%3E%3Cg%20fill%3D%22none%22%20stroke-width%3D%2223%22%3E%3Ccircle%20cx%3D%22442%22%20cy%3D%22606%22%20r%3D%2290%22%20stroke%3D%22%23ea7a5b%22/%3E%3Cpath%20stroke%3D%22%231d2d4e%22%20d%3D%22M436%20612V357a40%2040%200%200%200-80%200V532C356%20578%20392%20612%20436%20612H642a40.5%2040.5%200%200%201%200%2081H515C470%20693%20436%20658%20436%20612Z%22/%3E%3C/g%3E%3C/svg%3E">
-<link rel="stylesheet" href="site.css?v=1.40.3">
+<link rel="stylesheet" href="site.css?v=1.40.4">
 </head><body>
 <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
 <nav><a class="logo" href="#"><img class="brand-icon" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22201%20201%20622%20622%22%3E%3Crect%20x%3D%22201%22%20y%3D%22201%22%20width%3D%22622%22%20height%3D%22622%22%20rx%3D%22112%22%20fill%3D%22%23f6f6f1%22/%3E%3Cg%20fill%3D%22none%22%20stroke-width%3D%2223%22%3E%3Ccircle%20cx%3D%22442%22%20cy%3D%22606%22%20r%3D%2290%22%20stroke%3D%22%23ea7a5b%22/%3E%3Cpath%20stroke%3D%22%231d2d4e%22%20d%3D%22M436%20612V357a40%2040%200%200%200-80%200V532C356%20578%20392%20612%20436%20612H642a40.5%2040.5%200%200%201%200%2081H515C470%20693%20436%20658%20436%20612Z%22/%3E%3C/g%3E%3C/svg%3E" alt="">Looma<i>.</i></a><a href="#preview">画面を試す</a><a href="#scene">こんな記録に</a><a href="#privacy">預けない仕組み</a><a href="#editions">ダウンロード</a><span class="sp"></span><a class="pill" href="#editions">無料で使う</a></nav>
@@ -63,7 +63,7 @@
 <p class="frame-note">新しい版があると、スマホ版の画面の上に帯が出ます。［内容を見る］で更新内容を確認し、［今すぐ更新］を押すと切り替わります。入れ直しは必要ありません。</p>
 <p class="maker"><b>作っている人について。</b><br>教育学部の大学生が、自分の記録を残すために作っています。<br>開発の記録は<a href="https://note.com/sk7syumi" style="color:#43506b">note</a>で公開中です。</p>
 </section>
-<footer>Looma<a href="usage.html">使い方</a><a href="faq.html">FAQ</a><a href="updates.html">更新履歴</a><a href="https://github.com/shgame07/looma/issues">不具合報告</a><br><small>サイト v<span data-current-version="site">1.40.3</span></small></footer>
+<footer>Looma<a href="usage.html">使い方</a><a href="faq.html">FAQ</a><a href="updates.html">更新履歴</a><a href="https://github.com/shgame07/looma/issues">不具合報告</a><br><small>サイト v<span data-current-version="site">1.40.4</span></small></footer>
 </main><dialog id="guide" style="border:0;border-radius:28px;padding:32px;max-width:min(480px,90vw);background:rgba(255,255,255,.92);backdrop-filter:blur(20px);box-shadow:0 30px 70px rgba(29,45,78,.3);color:#16233f;font-family:inherit">
 <div id="guide-body"></div>
 <button id="guide-close" style="margin-top:28px;padding:10px 4px;background:none;border:0;color:#7a8499;font-weight:700;cursor:pointer">閉じる</button>
@@ -77,9 +77,9 @@ document.querySelectorAll('[data-open-guide]').forEach(b=>b.addEventListener('cl
 document.getElementById('guide-close').addEventListener('click',()=>dlg.close());
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close();});
 </script>
-<script src="site-config.js?v=1.40.3"></script>
+<script src="site-config.js?v=1.40.4"></script>
 <script src="demo.js"></script>
 <script src="demo-mobile.js?v=5"></script>
-<script src="preview.js?v=1.40.3"></script>
-<script src="reveal.js?v=1.40.3"></script>
+<script src="preview.js?v=1.40.4"></script>
+<script src="reveal.js?v=1.40.4"></script>
 </body></html>

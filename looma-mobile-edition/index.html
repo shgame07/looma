@@ -1,5 +1,43 @@
 <!DOCTYPE html>
-<html lang="ja"><head><meta charset="utf-8">
+<html lang="ja"><head><meta charset="utf-8"><meta name="looma-c" content=""><script>
+/* C版(お試し版)の土台。下の meta の値があるときだけ働く。スマホ版では何もしない。
+   meta の値は「保存先の名前」になる。作り替えて版番号を上げても、この値は変えない(変えると前の記録が見えなくなる) */
+(()=>{const base=document.querySelector('meta[name="looma-c"]').content;if(!base)return;
+const N='looma-C版-v'+base;window.LOOMA_C=N;
+/* 1) 同じ場所で開いても、スマホ版と記録が混ざらないように、すべての保存名に N を付ける */
+for(const k of['getItem','setItem','removeItem']){const o=Storage.prototype[k];Storage.prototype[k]=function(key,...a){return o.call(this,N+':'+key,...a)}}
+const io=IDBFactory.prototype.open;IDBFactory.prototype.open=function(n,...a){return io.call(this,N+':'+n,...a)};
+if(window.BroadcastChannel){const B=BroadcastChannel;window.BroadcastChannel=class extends B{constructor(n){super(N+':'+n)}}}
+if(window.caches){const co=caches.open.bind(caches);caches.open=n=>co(N+':'+n)}
+/* 2) ファイルから直接開くと、ブラウザの「アプリ内ファイル領域」は使えないので、データベースの中にフォルダを作る */
+let dbp;const db=()=>dbp||(dbp=new Promise((ok,ng)=>{const r=io.call(indexedDB,N+':files',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>{dbp=null;ng(r.error)}}));
+const tx=async(mode,fn)=>{const d=await db();return new Promise((ok,ng)=>{const t=d.transaction('f',mode),q=fn(t.objectStore('f'));t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>ng(t.error)})};
+const get=p=>tx('readonly',s=>s.get(p)),put=(p,v)=>tx('readwrite',s=>s.put(v,p));
+const under=p=>IDBKeyRange.bound(p+'/',p+'/\uffff');
+const kids=async p=>(await tx('readonly',s=>s.getAllKeys(under(p)))).filter(k=>!k.slice(p.length+1).includes('/'));
+const err=(n,m)=>new DOMException(m||n,n),perm={queryPermission:async()=>'granted',requestPermission:async()=>'granted'};
+const check=n=>{if(!n||n==='.'||n==='..'||n.includes('/'))throw new TypeError('名前が使えません')};
+function file(p,name){return{kind:'file',name,...perm,
+ async getFile(){const v=await get(p);if(!v||v.k!=='f')throw err('NotFoundError');return new File([v.b],name,{lastModified:v.t,type:v.b.type})},
+ async createWritable(o){const parts=[];if(o&&o.keepExistingData){const v=await get(p);if(v)parts.push(v.b)}
+  return{async write(x){parts.push(x&&x.type==='write'?x.data:x)},async close(){await put(p,{k:'f',b:new Blob(parts),t:Date.now()})},async abort(){parts.length=0}}}}}
+function dir(p,name){const make=(k,v)=>{const n=k.slice(p.length+1);return[n,v.k==='d'?dir(k,n):file(k,n)]};
+ async function*list(){for(const k of await kids(p)){const v=await get(k);if(v)yield make(k,v)}}
+ const child=async(n,opt,type)=>{check(n);const k=p+'/'+n,v=await get(k);
+  if(v){if(v.k!==type)throw err('TypeMismatchError')}else{if(!opt||!opt.create)throw err('NotFoundError');await put(k,type==='d'?{k:'d'}:{k:'f',b:new Blob([]),t:Date.now()})}
+  return type==='d'?dir(k,n):file(k,n)};
+ return{kind:'directory',name,...perm,
+  getDirectoryHandle:(n,o)=>child(n,o,'d'),getFileHandle:(n,o)=>child(n,o,'f'),
+  async removeEntry(n,o){check(n);const k=p+'/'+n;if(!await get(k))throw err('NotFoundError');const has=(await kids(k)).length;if(has&&!(o&&o.recursive))throw err('InvalidModificationError');await tx('readwrite',s=>{s.delete(under(k));s.delete(k)})},
+  entries:list,[Symbol.asyncIterator]:list,
+  async*keys(){for await(const[n]of list())yield n},async*values(){for await(const[,h]of list())yield h}}}
+const root=dir('','');
+if(!navigator.storage)Object.defineProperty(navigator,'storage',{value:{},configurable:true});
+Object.defineProperty(navigator.storage,'getDirectory',{value:async()=>{await db();return root},configurable:true});
+/* 開き方によっては保存そのものができない。そのときは先に知らせる */
+db().catch(()=>addEventListener('load',()=>alert('この開き方では記録を保存できません。Chrome など、別の開き方で開いてください。くわしくは説明書を読んでください')));
+})();
+</script>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' blob: data:; manifest-src 'self'; connect-src 'self'; worker-src 'self'; object-src blob:; frame-src blob:;">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#f6f6f1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Looma"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><title>Looma</title><link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAKQUlEQVR4Xu1aC3BU1Rn+zzn3tY8khCCBBKKJiRDQIhgQQaei0lHbohTRSVWGah3RQYv2MYVaHV8jA9OHY2u1asdxfAxIZVpR1FEpQRApBYIoD6MQCOGR92bv3b2Pc/7OuZtgQMi9cQgrM3yzs5PcvTv3fP///Y/znyWW1QGnM+jpvHiJMwSyjTMeyDZOew8ofbWgQESBCEgACCGUZtkEfSCQWXnE0BnTAAgAAnimlQYESklfDXGyEJYAIjLGorr+xRd7Pt742aGWRG7MqBpTMe7CkQIhnbaz5YpQBBBRURXbsh9a+I9lK2raE5bLBaMkFtEvmzD6sQW3l55TbFmprHAgga0EIlJKXde77Z4nVq7enBOPuq5raKrjeoRSx/FKhw1+/YUHzy4psm3n1GspOASFQMOIPPnM0pWrN+fnxYsG5y9ccNvSvz/w7KJfVF1QHjG03fsPz3/sOUBBshEIAR5ARFVVWprbfnDTbw+1dAwZNGDZ8w9WVFQgpglRLTNZfeej6zfvooBLnl1w2eSLLMs6xUIK8IAQqKrath27D7d0uK4364YrKyoq2jtaLCvd0dEejcXm3TGdEkg73scbPyeEIZ6s7BIWwRICIO1tnZwLxlhZaTGiqzBGKVVVhXOneOhZeTkRIURLWxJAhH3syUMYAuCnfB8IRwudUFnRCH59x6lGSAJH1i8dctQau//LRgD3YT/Qy/KytfIu9M0D30GEI3BiK/stXTZ5hSNwypNjeIQj8DWOzTdZpxaSwAnXmVX59CEL9YZTX317IqQHug39DU/4F7Kpo3AEehVKdlUUjkBvJsZja/OpRTgCvRjZ50ZI5pYsaCkcgeMCEYQAQA/R5uhJCqzr4imM61B74mMhpyoImk7UCFHUfINhjppHXHTTRNWIrqPngmtLafV/lQ5HoKdFUYCqgcKwfldy55bc+rpXJmsqDtTo9ra/PEiicXbuKFZ5ERta4tNwoZ8HR+EIHGmnEYHo2LTXrnmTf75R2CmqasMMlVFi87S1v5WqKq/fBTVvqRdcrF4xneYPwpTVrxz6QgAF1Q3cWpN6/TmKXE6zFEVoxqYkbUw4wwcPqKwoc5oPQqIVKHW3rPXqtunTZimjxqOV7D8OoQhoukYAhaZ3bviPS75E15FTxaHD45Om1tPc2XP/9NX+lrmzJ/75zrs699dj3VZvU41oPohmR/q1p/Qb5ijfmwj95oeALCSDEMWQwQWGpngCdn66nSgqcq5eMtW4fb5adRXNzWco4irRicxIZGCh9v1pxm0LlFFVcv+p6vbrz4g9O4kRkcHTDwgkQBzXObe0aEhhARXeuhbotNLRa6u1abMJoegmgXMCIPy0JOG5aCaIETWq71XHT8FUEgCdd5egY8v9cz8gBAHHKxhUMHHsCOB824HODwuqcqfMcDs7pEUp60qURyodIfIid9FO6dfezEorgSl8X523eQ0xon7dOMkItoqM1GT7jUajrqmaqix6d8fBAw3xWMz1+FHbhJ4gVE6UGNOurgamghDulnVop/ojlIMICME0vfPLneP5gZtG5pmC7qvf9/N5i1uaW/PycoUQnAv07Y9SSBKZdyREpCxSdA4bVgZA8FADb6xHRUXBhX/PkVfmK5lvfQvvBBHINDqNe0wP54+NVRXluIRt3PbVdbN+/8GqT1TViObEuP9chVFKNF3XDF2+Z/6IqBFj9DiZB9ImaW6MqBFdk9d7vjJ3GrqmqioicN43mQWlURmhAtuaXI9H0Xlx8dxZj7y8uXZn/YGmW+9ZNGXymLGjywjIkpBIWvv270+aJvNLr+8UFJqhuUquHJfS9n17G4Y0UNtCP5p9J33dJCJiPKIXFg5U1KhlWTKhhWtDgsbrKIgeSb30B+/T9SK3oOD+hQmuPPD4s/98ay0HEBwZI9GI7o9Qma6qItOc+lKgBJIejh/Enr9YjRL+0h546FMvXwPveCYmAJrCSksKq6dPmXn9FR4XnPMwHII8kFmPNCphgKnOZHzIsKcX3z/9mktfeHXlxq11HZ0WlzRo2nabWxNdbbUfEoxAwhajo7mMqASgNeUeONiS1mlGcsdA7ioIaWxuW71+26q1tX98bC5jVAgMdEMQAfT1kZMvI4F71Or0BLqp1NQrL7nq8vG76vau3/jZ4r8ta25LDi3Mr77u8u5HEgSkgBYoE8RBcOsdTSu/oHxO2YAoOb7GKSFNzW1rNnzmGfjy8lV5ObFFD99tWqlAJwQR8MGGlXmajp7n7d6ul5+PDiRNkxBSXl4yYsR5K97f8N6azYyQh389K56bD+B1i0gA6PbSJxMbdgJRps2+ccbwSgD7BL9vkD5Yt752zm+eFAJfWb7qpumXjx1TmUqlez/1CcpChKBrs9JKkpsPBPnmjzDZAUxhhFBCTDMlhDdx3EhG6e6Gw0uWrwIQ7e2dSdNMdibNtNfZ+FXHjq2EMZY30MkfkjQ7ksmU/PSbr6SV6ExOmlj1wLxqz3VTtvPeqo2UKoG5NZgAuC4tKGRlo8BxRVOjW7OCGLFMTWUKQ/R+fPWkgXlxVVWefmnFoUOH4/EoyCJGmKbxmjeZawOlyphJLJbDQEYLo8d7Maow6jjJSy8+v3BQnsfFl3sOAPDAGAgi4NcB5J42+WqqG6AZzrp3vdp1JD4AhKCAqZR9XkXZT6//vm07DQdb5v3ur9zzItGIF8lNr/qXt2mNVMbgYmXCFWine9+g+cYmXOYfedzGWKhxRygC4Ni0uEybOlNuFHU9vfx5d/07JBIFPUIpsVPWfXNmnl8xHDn/YO2WW+56vKG+MadmGVu9nBiGsFPqlTMgloueK+eSJ4Dwy4Kmxd5+/5OmtoRCycjyEoDgM6ugOtBjMwa64bz9qvPR27I3TplK5Tjlsh+xYWVC0SKKvmvP3pl3PHr4YBMVXn5OpLpYXFMWL4nTvKk/0Sb9EB1TNnnHRebMH9B2vH+v/GjBwhdt11Moeee1JyrKS9LpgKPb0AQy8x9Vc95f5n7wBlAmT5uMCCs6m55VJLRILGp8saPu7iW1te0QIZ6NLE/FswcYg0pKkHtSDaQ7JR6ZJPUoCISS5tbEjroGpiqtrYlHfnXLL++52TTNwDPP8ASk+6UFjajY9on94Rvi8AG/0UDkLhHCQ4jnxE2iPfW/lqX1vCXlASAnjLuurG5d/Z6E3FcfGVX24JCJb4WRe382bf59t6Zdn3YQ+kIgAyFIJIZpy9u+iX/+X96wG82EXBSlqOpKLJ5Xck596YQPdxz+eH1tfWOzmba7U6G/vetWTA/IywTA0LUR5xbfPOOqSyddaKXScHSzdCL0nYDPQZZnPYKCY6INO1rRdaQ+jCjJGyhiuREGTKYHbpkp23F7NWJXBACApiqxeAwATLMPp+XfikC3K6RNmSITnq8JFAI4B+HJmZ2vE9b9URggoudvUAN1f5T7An/sEYAuFWe0fJxRXGAp7amlwLL1TYTqhXpD1zNPGG/fZlF9QYhC9t3GGQLZxhkPZBunvQf+D6u7DCGDM4NWAAAAAElFTkSuQmCC">
 <style>
@@ -793,7 +831,7 @@ body:not(.md-rich) dialog#dlg:not([open]){transform:translateY(40%);opacity:0;po
    (4) 更新履歴 HIST にも、新しい版の文を追加する(SW_NOTES とは別に持っている)。
    (5) 出力は index.html と sw.js の両方。sw.js が変わらないと、ブラウザは更新に気づかず、「新しいバージョンがあります」の帯も出ない。
    詳しくは README.txt。 */
-const SRC0=document.documentElement.outerHTML,APPV='1.92.1m';
+const SRC0=document.documentElement.outerHTML,APPV='1.92.2m';
 document.getElementById('vr').textContent='v'+APPV;
 const ICONS={
   // ① サイドバー・ドック・プライバシー
@@ -1396,7 +1434,7 @@ const cd=d=>{const r={};for(const k in d)if(/^\d{4}-\d\d-\d\d$/.test(k)){const e
 try{bc=new BroadcastChannel('nippo');bc.onmessage=m=>{if(m.data==='ask'&&ON)bc.postMessage('busy');if(m.data==='busy'&&ON)alert('このアプリは別のタブでも開かれています。同時に編集するとデータが上書きされる恐れがあります。どちらかを閉じてください')}}catch(e){}
 async function rest(h,n){try{const b=await h.getDirectoryHandle('backups'),ns=[];for await(const[k]of b.entries())ns.push(k);for(const k of ns.sort().reverse()){try{const d=await rj(b,k);if(d&&confirm(n+'のデータが壊れています。\n'+k+' のバックアップから復元しますか？'))return d}catch(e){}}}catch(e){}return null}
 const msg=t=>$('#lm').textContent=t,view=n=>{$('#login').classList.toggle('hide',n!=='login');$('#app').classList.toggle('hide',n!=='app')};
-const pick=async()=>(await navigator.storage.getDirectory()).getDirectoryHandle(TMP||localStorage.getItem('looma-dir')||'looma',{create:true}),er=e=>{if(e.name!=='AbortError')msg(he(e))};
+const pick=async()=>(await navigator.storage.getDirectory()).getDirectoryHandle(TMP||localStorage.getItem('looma-dir')||window.LOOMA_C||'looma',{create:true}),er=e=>{if(e.name!=='AbortError')msg(he(e))};
 function login(m){view('login');const EK=`onkeydown="if(event.key==='Enter'&&!event.isComposing)document.querySelector('#login .p').click()"`,pw=`<input id="pw" type="password" autocomplete="off" placeholder="パスワード" ${EK}>`,sh='<label class="mt"><input type="checkbox" onchange="for(const i of document.querySelectorAll(\'#pw,#pw2\'))i.type=this.checked?\'text\':\'password\'"> パスワードを表示</label>',B=(k,l)=>`<button class="${m===k?'on':''}" onclick="login('${k}')">${l}</button>`;
 $('#login').innerHTML='<div class="lgh"><svg class="lm" viewBox="201 201 622 622" width="72" height="72" aria-hidden="true"><rect x="201" y="201" width="622" height="622" rx="112" fill="#f6f6f1"/><g fill="none" stroke-width="23"><circle cx="442" cy="606" r="90" stroke="#ea7a5b"/><path stroke="#1d2d4e" d="M436 612V357a40 40 0 0 0-80 0V532C356 578 392 612 436 612H642a40.5 40.5 0 0 1 0 81H515C470 693 436 658 436 612Z"/></g></svg><h2>Looma</h2></div><p class="mt">v'+APPV+' ・ データはこのスマホの中にだけ保存されます</p>'+(m==='un'?'':`<div class="row" style="justify-content:center">${B('in','ログイン')}${B('new','新規登録')}${B('mv','データ移行')}</div>`)+
 (m==='in'?pw+sh+(PH?`<button class="p" onclick="doIn()">ログイン</button><p><a href="#" onclick="doIn(1)">別のログイン</a></p>`:'<button class="p" onclick="doIn(1)">ログイン</button>')+'<p><a href="#" onclick="login(\'rc\')">パスワードを忘れた</a></p>':
@@ -1419,7 +1457,7 @@ async function doRc(){try{const c=$('#rc').value.trim().toUpperCase(),p=$('#pw')
 async function doUn(){const p=$('#pw').value;let ok=0;if(CF.pin&&pinNg<5&&/^\d{4,8}$/.test(p)&&await H(p,CF.pin.s)===CF.pin.h)ok=1;else if(CF.k){const k=await unwrapK(CF.k.p,p);if(k){MK=k;ok=1}}else ok=await H(p,CF.pw.s)===CF.pw.h;if(!ok){if(CF.pin)pinNg++;return msg('パスワード'+(CF.pin&&pinNg<5?'またはPIN':'')+'が違います'+(pinNg>=5?'。PINは使えなくなりました。パスワードを入力してください':''))}pinNg=0;await remember();last=Date.now();view('app');render()}
 const d2b=u=>{const b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:'image/jpeg'})};
 const isEmpty=async d=>{for await(const[n]of d.entries())if(!n.startsWith('.'))return false;return true};
-let TMP=null;async function doMv(){try{TMP=null;const[fh]=await showOpenFilePicker({types:[{accept:{'application/json':['.json']}}]});let x=JSON.parse(await(await fh.getFile()).text());MK=null;if(x.nippoEnc){const q=$('#pw').value,key=await unwrapK(x.k.p,q)||await unwrapK(x.k.r,q.trim().toUpperCase());if(!key)return msg('パスワードか復旧コードが違います');MK=key;x=JSON.parse(await decT(x.x))}if(!x.config||!x.years)throw new Error('書き出しファイルの形式が違います');const cur0=await pick();if(!await isEmpty(cur0)){if(!confirm('今この端末にあるデータを、読み込むファイルの内容に置き換えます。\n今のデータは消え、元に戻せません。先に書き出しましたか？\n\n読み込みに失敗した場合、今のデータは残ります。'))return;TMP='looma-'+Date.now()}R=await pick();if(!await isEmpty(R))return msg('このスマホには、すでにデータがあります。読み込めるのは、データがないときだけです');
+let TMP=null;async function doMv(){try{TMP=null;const[fh]=await showOpenFilePicker({types:[{accept:{'application/json':['.json']}}]});let x=JSON.parse(await(await fh.getFile()).text());MK=null;if(x.nippoEnc){const q=$('#pw').value,key=await unwrapK(x.k.p,q)||await unwrapK(x.k.r,q.trim().toUpperCase());if(!key)return msg('パスワードか復旧コードが違います');MK=key;x=JSON.parse(await decT(x.x))}if(!x.config||!x.years)throw new Error('書き出しファイルの形式が違います');const cur0=await pick();if(!await isEmpty(cur0)){if(!confirm('今この端末にあるデータを、読み込むファイルの内容に置き換えます。\n今のデータは消え、元に戻せません。先に書き出しましたか？\n\n読み込みに失敗した場合、今のデータは残ります。'))return;TMP=(window.LOOMA_C||'looma')+'-'+Date.now()}R=await pick();if(!await isEmpty(R))return msg('このスマホには、すでにデータがあります。読み込めるのは、データがないときだけです');
 const im=x.images||{},fs=x.files||{},bad=[];for(const f in x.years)await wj(await R.getDirectoryHandle(fdn(f),{create:true}),'data.json',x.years[f]);
 const id=await R.getDirectoryHandle('images',{create:true}),fd=await R.getDirectoryHandle('files',{create:true});let ni=0,nf=0;
 for(const n in im){if(!/^[\w.-]+$/.test(n)){bad.push(n);continue}const w=await(await id.getFileHandle(n,{create:true})).createWritable();await w.write(await encB(d2b(im[n])));await w.close();ni++}
@@ -1427,7 +1465,7 @@ for(const n in fs){if(!/^f-[\w.-]+$/.test(n)){bad.push(n);continue}const w=await
 let ci=0,cf=0;for await(const[,h]of id.entries())if(h.kind==='file')ci++;for await(const[,h]of fd.entries())if(h.kind==='file')cf++;
 for(const f in x.years){if(!await rj(await R.getDirectoryHandle(fdn(f)),'data.json'))throw new Error(fdn(f)+'のデータを確認できませんでした')}
 if(ci!==ni||cf!==nf)throw new Error('画像・添付の件数が一致しません(画像 '+ci+'/'+ni+'、添付 '+cf+'/'+nf+')。読み込みを完了していません。最初からやり直してください');
-CF=x.config;await wcf();if(TMP){localStorage.setItem('looma-dir',TMP);const root=await navigator.storage.getDirectory(),olds=[];for await(const n of root.keys())if(/^looma(-\d+)?$/.test(n)&&n!==TMP)olds.push(n);for(const n of olds)await root.removeEntry(n,{recursive:true}).catch(()=>{});TMP=null;forget()}MK=null;PH=R;is('root',R);alert('読み込みました(年度 '+Object.keys(x.years).length+'件・画像 '+ni+'枚・添付 '+nf+'件)'+(bad.length?'\n名前が不正なため読み込めなかったファイル: '+bad.length+'件':'')+'\nログインしてください');login('in')}catch(e){TMP=null;er(e)}}
+CF=x.config;await wcf();if(TMP){localStorage.setItem('looma-dir',TMP);const root=await navigator.storage.getDirectory(),olds=[];for await(const n of root.keys())if((window.LOOMA_C?n===window.LOOMA_C||n.startsWith(window.LOOMA_C+'-'):/^looma(-\d+)?$/.test(n))&&n!==TMP)olds.push(n);for(const n of olds)await root.removeEntry(n,{recursive:true}).catch(()=>{});TMP=null;forget()}MK=null;PH=R;is('root',R);alert('読み込みました(年度 '+Object.keys(x.years).length+'件・画像 '+ni+'枚・添付 '+nf+'件)'+(bad.length?'\n名前が不正なため読み込めなかったファイル: '+bad.length+'件':'')+'\nログインしてください');login('in')}catch(e){TMP=null;er(e)}}
 async function start(){Y={};applyMode();if(CF.ui){UI=sanUI(CF.ui);applyUI()}cmV=[0,1,2].includes(CF.cv)?CF.cv:1;CF.th=Array.isArray(CF.th)?CF.th.filter(x=>typeof x==='string').slice(0,500):[];CF.ss=(Array.isArray(CF.ss)?CF.ss:[]).filter(s=>s&&typeof s==='object'&&typeof s.n==='string'&&s.n).slice(0,20).map(s=>({n:s.n.slice(0,30),q:String(s.q||'').slice(0,200),g:(Array.isArray(s.g)?s.g:[]).filter(x=>typeof x==='string'&&x).slice(0,10),k:['日報','ToDo','予定','メモ'].includes(s.k)?s.k:'',y:/^\d{4}$/.test(String(s.y||''))?String(s.y):'',c:s.c?1:0,p:['7','30','n30','wk','mo','pm','fy'].includes(s.p)?s.p:'',f:okd(s.f)?(s.f||''):'',o:okd(s.o)?(s.o||''):'',s:s.s===1?1:-1}));if(CF.st==='todo'||CF.st==='cal'){if(!CF.tvm)CF.tvm=CF.st==='cal'?'m':'w';CF.st='tc'}if(!['last','w','m'].includes(CF.tvm))CF.tvm='last';if(CF.tv!=='m')CF.tv='w';{const z=CF.tl||{},zt=z.t||{};tlP=['7','30','wk','mo','pm','fy','n30','all'].includes(z.p)?z.p:'30';tlD=z.d===1?1:-1;tlT={d:zt.d===0?0:1,t:zt.t===0?0:1,e:zt.e===0?0:1,m:zt.m===0?0:1}}WS=CF.ws==='t'?'t':'m';CS=CF.cs==='s'?'s':'m';wk=wkNow();for await(const[n,h]of R.entries())if(h.kind==='directory'&&(/^\d{4}年度$/.test(n)||n==='通年')){let d,rs=0;try{d=await rj(h,'data.json')||{}}catch(e){d=await rest(h,n);rs=1;if(!d)throw new Error(n+'の data.json が壊れており、使えるバックアップもありません')}const fy=n==='通年'?0:+n.slice(0,4);Y[fy]={dir:h,todos:(d.todos||[]).map(ct),days:cd(d.days||{}),memos:(d.memos||[]).map(cm),folders:cfs(d.folders),fut:d.fut||0,tb:d.tb};if(rs)dirty.add(fy)}
 LM56.init();rebucket();const f=fyOf(TD());memoFy=f;if(!Y[f]||Y[f].fut){if(Object.keys(Y).filter(Number).length)alert(f+'年度を作成します。\n未完了のToDoは自動で引き継がれます');await newFy(f)}if(CF.memos){if(CF.memos.length){const y=mk(f);y.memos=y.memos.concat(CF.memos.map(cm));touch(f)}delete CF.memos;touch('cfg')}
 if(dirty.size)await flush();ON=1;try{bc.postMessage('ask')}catch(e){}tab=CF.st==='tc'?tcView():['today','todo','cal','diary','memo'].includes(CF.st)?CF.st:'today';last=Date.now();view('app');render();soon()}
@@ -2196,7 +2234,7 @@ else if(ss==='note')h=sr('ブラウザ通知','期限が近いToDoを、下の�
 else if(ss==='tag')h=vTags();
 else if(ss==='tpl')h=sht('ToDoテンプレート')+vTpl()+vDia();
 else if(ss==='data')h=sht('保存容量')+'<div id="szbox" class="mt">計算中…</div>'+sht('画像')+sr('保存するときの画像サイズ','これから追加する画像に使います。すでに保存した画像はそのままです',sgc('imx',[['800','小(800px)'],['1280','標準(1280px)'],['1920','大(1920px)'],['0','元のサイズ']],String(IMX())))+sr('画質','',sgc('iq',[['0.6','低'],['0.8','標準'],['0.92','高']],String(IQ())))+`<div class="sr" style="display:block"><b>保存済みの画像をまとめて圧縮</b><div class="mt">上の設定より大きい画像だけを縮めます</div><div id="icbox" style="margin-top:10px"><button onclick="imgPlan()">調べる</button></div></div>`+sht('その他')+sr('日報をテキストで書き出す','日報だけを読みやすい文章にします(暗号化されません)','<button onclick="expT()">テキストで書き出す</button>')+sr('今年度を作成','新年度のデータが未作成のときに使います。未完了のToDoを引き継ぎます','<button onclick="mkFy()">作成</button>');
-else if(ss==='acct')h=sht('ロックとパスワード')+sr('データの暗号化',CF.k?'オン: 日報・ToDo・メモ・設定・画像・添付・バックアップを暗号化して保存しています':'オフ: パスワードを設定(または次のログインで確認)すると、暗号化できます','')+sr('パスワード','起動時のロックと暗号化の鍵に使います(8文字以上がおすすめ)','<button onclick="chPw()">変更</button>')+sr('自動ロック','',`<select onchange="CF.al=+this.value;touch('cfg');vSet()">${[[1,'1分'],[5,'5分'],[15,'15分'],[30,'30分'],[60,'1時間'],[240,'4時間'],[720,'12時間'],[0,'しない']].map(([v,l])=>`<option value="${v}" ${ALM()===v?'selected':''}>${l}</option>`).join('')}</select>`)+(CF.k?sr('パスワード入力を省く','この端末に鍵を覚えさせます。期間中は空欄のままログインできますが、この端末を使える人は誰でも開けます。自分専用の端末だけで使ってください。「ロック」を押すと忘れます',`<select onchange="setRem(this.value)">${[[0,'省かない'],[1,'1日'],[7,'7日'],[30,'30日']].map(([v,l])=>`<option value="${v}" ${(CF.rem||0)===v?'selected':''}>${l}</option>`).join('')}</select>`):'')+(CF.pw?sr('ロック解除のPIN',CF.pin?'設定済み: ロックした画面は数字だけで解除できます(5回間違えるとパスワードが必要)':'ロックした画面を、短い数字で解除できるようにします',`<button onclick="setPin()">${CF.pin?'変更・解除':'設定'}</button>`):'')+sr('復旧コード','パスワードを忘れたときに使います。再発行すると古いコードは使えません','<button onclick="rcNew()">再発行</button>')+sr('今すぐロック','','<button onclick="lock()">'+ic('lock')+' ロックする</button>')+sht('バックアップ')+sr('今すぐ保存','入力した内容は、自動で保存されます。すぐに保存したいときに押します','<button onclick="clearTimeout(tm);flush()">今すぐ保存</button>')+sr('過去の状態に戻す','データを保存した日ごとに、自動でバックアップを1個作ります(日報・ToDo・メモが対象)。画像・添付はコピーしませんが、バックアップが使っているものは、整理で削除しません<div id="bkbox" style="margin-top:4px"></div>','<button onclick="bkUi()">バックアップを開く</button>')+sr('残すバックアップの数','年度ごとに、新しいほうからこの個数を残し、古いものから自動で削除します(次にバックアップを作るときに整理されます)',sgc('bkn',BKS.map(n=>[String(n),n+'個']),String(BKN())))+sr('月ごとの古いバックアップ','上の個数より古いバックアップのうち、月ごとに1個(その月で最後のもの)を、最大12か月分残します',onoff(!!CF.bkm,"CF.bkm=true;touch('cfg');render()","CF.bkm=false;touch('cfg');render()"))+sht('データ移行')+sr('全データを書き出す','別の端末へ移すとき用です(画像・添付ファイルも含みます。暗号化がオンなら、書き出したファイルも暗号化されます)。読み込みは、ログイン画面の「データ移行」から行います'+leHtml(),'<button onclick="exp()">書き出す</button>')+sr('他の端末のデータと統合する','PCとスマホなど、別々に使った2つのデータを、追加・変更した分だけ1つにそろえます。先に相手の端末で「全データを書き出す」を押し、そのファイルをここで選びます。競合や削除は、1件ずつ確認します(統合の前に、自動でバックアップを作ります)','<button onclick="mgOpen()">ファイルを選んで統合</button>')+sr('無線でつないで統合する','PCとスマホを、同じWi-Fi(またはテザリング)につないで、QRコードを読み取って統合します。ファイルを運ぶ必要はなく、データはインターネットを通りません。確認コードを見比べてから始まり、取り込む側で内容を確認します','<button onclick="wlOpen()">無線でつなぐ</button>')+sr('保存先','通信はせず、このスマホのアプリの中だけに保存します',`<b>アプリ内</b>`);
+else if(ss==='acct')h=sht('ロックとパスワード')+sr('データの暗号化',CF.k?'オン: 日報・ToDo・メモ・設定・画像・添付・バックアップを暗号化して保存しています':'オフ: パスワードを設定(または次のログインで確認)すると、暗号化できます','')+sr('パスワード','起動時のロックと暗号化の鍵に使います(8文字以上がおすすめ)','<button onclick="chPw()">変更</button>')+sr('自動ロック','',`<select onchange="CF.al=+this.value;touch('cfg');vSet()">${[[1,'1分'],[5,'5分'],[15,'15分'],[30,'30分'],[60,'1時間'],[240,'4時間'],[720,'12時間'],[0,'しない']].map(([v,l])=>`<option value="${v}" ${ALM()===v?'selected':''}>${l}</option>`).join('')}</select>`)+(CF.k?sr('パスワード入力を省く','この端末に鍵を覚えさせます。期間中は空欄のままログインできますが、この端末を使える人は誰でも開けます。自分専用の端末だけで使ってください。「ロック」を押すと忘れます',`<select onchange="setRem(this.value)">${[[0,'省かない'],[1,'1日'],[7,'7日'],[30,'30日']].map(([v,l])=>`<option value="${v}" ${(CF.rem||0)===v?'selected':''}>${l}</option>`).join('')}</select>`):'')+(CF.pw?sr('ロック解除のPIN',CF.pin?'設定済み: ロックした画面は数字だけで解除できます(5回間違えるとパスワードが必要)':'ロックした画面を、短い数字で解除できるようにします',`<button onclick="setPin()">${CF.pin?'変更・解除':'設定'}</button>`):'')+sr('復旧コード','パスワードを忘れたときに使います。再発行すると古いコードは使えません','<button onclick="rcNew()">再発行</button>')+sr('今すぐロック','','<button onclick="lock()">'+ic('lock')+' ロックする</button>')+sht('バックアップ')+sr('今すぐ保存','入力した内容は、自動で保存されます。すぐに保存したいときに押します','<button onclick="clearTimeout(tm);flush()">今すぐ保存</button>')+sr('過去の状態に戻す','データを保存した日ごとに、自動でバックアップを1個作ります(日報・ToDo・メモが対象)。画像・添付はコピーしませんが、バックアップが使っているものは、整理で削除しません<div id="bkbox" style="margin-top:4px"></div>','<button onclick="bkUi()">バックアップを開く</button>')+sr('残すバックアップの数','年度ごとに、新しいほうからこの個数を残し、古いものから自動で削除します(次にバックアップを作るときに整理されます)',sgc('bkn',BKS.map(n=>[String(n),n+'個']),String(BKN())))+sr('月ごとの古いバックアップ','上の個数より古いバックアップのうち、月ごとに1個(その月で最後のもの)を、最大12か月分残します',onoff(!!CF.bkm,"CF.bkm=true;touch('cfg');render()","CF.bkm=false;touch('cfg');render()"))+sht('データ移行')+sr('全データを書き出す','別の端末へ移すとき用です(画像・添付ファイルも含みます。暗号化がオンなら、書き出したファイルも暗号化されます)。読み込みは、ログイン画面の「データ移行」から行います'+leHtml(),'<button onclick="exp()">書き出す</button>')+sr('他の端末のデータと統合する','PCとスマホなど、別々に使った2つのデータを、追加・変更した分だけ1つにそろえます。先に相手の端末で「全データを書き出す」を押し、そのファイルをここで選びます。競合や削除は、1件ずつ確認します(統合の前に、自動でバックアップを作ります)','<button onclick="mgOpen()">ファイルを選んで統合</button>')+sr('無線でつないで統合する','PCとスマホを、同じWi-Fi(またはテザリング)につないで、QRコードを読み取って統合します。ファイルを運ぶ必要はなく、データはインターネットを通りません。確認コードを見比べてから始まり、取り込む側で内容を確認します','<button onclick="wlOpen()">無線でつなぐ</button>')+sr('保存先','通信はせず、このスマホのアプリの中だけに保存します',`<b>${window.LOOMA_C||'アプリ内'}</b>`);
 else h=sr('Looma','バージョン '+APPV,'')+(window.updRow?window.updRow():'')+sr('初回ガイド','初回ガイドをもう一度表示します','<button onclick="g79reset()">もう一度見る</button>')+sr('この端末','複数の端末でデータをそろえる(統合)とき、どの端末で変えたかを見分ける印です。日報・ToDoなどのデータには含まれず、統合用の書き出しファイルにだけ入ります','<b>'+LM56.kind+' ・ '+LM56.dev().slice(1,7)+'</b>')+sr('使い方・仕様','各タブの使い方、書き方のルール、仕組み、手順、メッセージ(エラー)の意味、いまの仕様でできないことを、キーワードで調べられます(検索タブで「?」から始めて入力しても探せます)','<button onclick="hlpOpen()">開く</button>')+sr('アップデート履歴','','<button onclick="histOpen()">開く</button>')+sht('開発者向け')+sr('開発者向けページ','','<button onclick="devOpen()">開く</button>');
 $('#main').innerHTML=`<div class="hd"><h2>${(SSN.find(x=>x[0]===ss)||[0,'設定'])[1]}</h2></div><div class="sg"><div class="sn">${SSN.map(([k,n])=>`<button class="${ss===k?'on':''}" onclick="ss='${k}';vSet()">${n}</button>`).join('')}</div><div class="pn">${h}</div></div>`;if(ss==='data')szFill();if(ss==='acct')bkFill()}
 const sgc=(k,o,c)=>`<div class="seg">${o.map(([v,n])=>`<button class="${c===v?'on':''}" onclick="setCf('${k}','${v}')">${n}</button>`).join('')}</div>`;
@@ -2750,9 +2788,9 @@ document.addEventListener('click',e=>{if($('#add').classList.contains('open')&&!
 $('#fab').onclick=()=>fab(!$('#add').classList.contains('open'));
 $('#add').onclick=e=>{const k=e.target.dataset.s;if(k){fab(false);ss=k;vSet();window.scrollTo(0,0);return}const a=e.target.dataset.a;if(!a)return;fab(false);if(a==='t')openT();else if(a==='m')openM();else if(a==='e')qeOpen();else{tab='diary';dv='d';cur=TD();render()}};
 new MutationObserver(()=>{const i=[...$('#nav').children].findIndex(b=>b.classList.contains('on'));if(i>=0)$('#nav').style.setProperty('--i',i);document.body.dataset.am=amode();fab(false);const sf=$('.sf');sf&&sf.classList.remove('m51-hide')}).observe($('#nav'),{childList:true});
-/* v1.76m: 新しい版は「待機」させ、画面の帯で知らせる(自動の再読み込みはしない)。帯の処理は下の「v1.76m ③」 */ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})}
+/* v1.76m: 新しい版は「待機」させ、画面の帯で知らせる(自動の再読み込みはしない)。帯の処理は下の「v1.76m ③」 */ if('serviceWorker' in navigator&&!window.LOOMA_C){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})}
 navigator.storage&&navigator.storage.persist&&navigator.storage.persist();
-if(!matchMedia('(display-mode: standalone)').matches)new MutationObserver((_,o)=>{if($('#login .p')&&!$('#a2h'))$('#login').insertAdjacentHTML('beforeend','<p id="a2h" class="mt">先に「ホーム画面に追加」してから登録してください(iPhone: 共有 → ホーム画面に追加 / Android: メニュー → アプリをインストール)</p>')}).observe($('#login'),{childList:true});
+if(!matchMedia('(display-mode: standalone)').matches)new MutationObserver((_,o)=>{if(!window.LOOMA_C&&$('#login .p')&&!$('#a2h'))$('#login').insertAdjacentHTML('beforeend','<p id="a2h" class="mt">先に「ホーム画面に追加」してから登録してください(iPhone: 共有 → ホーム画面に追加 / Android: メニュー → アプリをインストール)</p>')}).observe($('#login'),{childList:true});
 /* 長押しで移動・開く(ドラッグ、ダブルクリックの代わり) */
 let spMv=null,spHold=null,sp_hx=0,sp_hy=0,sp_eat=0;
 const spEnd=()=>{if(spMv){spMv.el.classList.remove('lifted');spMv=null}};
@@ -4111,7 +4149,7 @@ function gShow(k){
 }
 const gKey=()=>tab==='today'?'today':tab==='cal'?'cal':tab==='memo'?'memo':tab==='set'?(!seen('look')?'look':(ss==='acct'&&!seen('acct')?'acct':null)):null;
 function gAuto(){
-  if(rich()||GG.on)return;
+  if(window.LOOMA_C||rich()||GG.on)return;
   const app=$q('#app');if(!app||app.classList.contains('hide'))return;
   if(document.getElementById('lnw'))return;
   const d=$q('#dlg');if(d&&d.open)return;
@@ -4119,10 +4157,10 @@ function gAuto(){
   clearTimeout(GG.t);GG.t=setTimeout(()=>{if(gKey()===k&&!GG.on&&!(document.getElementById('lnw'))&&!($q('#dlg')&&$q('#dlg').open)&&!($q('#m51s.open')))gShow(k)},500);
 }
 /* 設定の「☰」で「アカウント」を選んだら、6つ目のガイドへ */
-{const v0=vSet;vSet=function(){const r=v0.apply(this,arguments);try{if(tab==='set'&&ss==='acct'&&!seen('acct')&&!rich()&&(GG.on==='look2'||seen('look'))){if(GG.on==='look2')gClose();setTimeout(()=>{if(tab==='set'&&ss==='acct')gShow('acct')},300)}}catch(e){console.error(e)}return r}}
+{const v0=vSet;vSet=function(){const r=v0.apply(this,arguments);try{if(tab==='set'&&ss==='acct'&&!seen('acct')&&!window.LOOMA_C&&!rich()&&(GG.on==='look2'||seen('look'))){if(GG.on==='look2')gClose();setTimeout(()=>{if(tab==='set'&&ss==='acct')gShow('acct')},300)}}catch(e){console.error(e)}return r}}
 window.g79reset=function(){GS.s=[];gSave();gClose();tab='today';render();scrollTo(0,0)};
 /* 三本線のメニューを初めて開いたとき */
-{const so=window.shOpen;if(typeof so==='function')window.shOpen=function(title){const r=so.apply(this,arguments);if(title==='メニュー'&&!rich()&&!seen('menu'))setTimeout(()=>{if($q('#m51s.open'))gShow('menu')},480);return r}}
+{const so=window.shOpen;if(typeof so==='function')window.shOpen=function(title){const r=so.apply(this,arguments);if(title==='メニュー'&&!window.LOOMA_C&&!rich()&&!seen('menu'))setTimeout(()=>{if($q('#m51s.open'))gShow('menu')},480);return r}}
 /* 初めての端末には「更新されました」のお知らせを出さない */
 if(typeof lnShow==='function'){const l0=lnShow;lnShow=function(){if(fresh){fresh=false;lnDone=1;lnSave();return}return l0.apply(this,arguments)}}
 
@@ -4508,6 +4546,7 @@ HIST.unshift(['v1.90m','2026/12/28',["【追加した項目】", "・Androidの�
 HIST.unshift(['v1.91m','2026/12/29',['【追加した項目】','・メモの画面に、ほかのタブと同じ動きを付けた(並び替えはカードが滑って移動、閲覧と編集の切り替えもなめらか)','【変更した項目】','・ダイアログの外側を押すと、書いていれば保存、書いていなければそのまま閉じる','・「動き」がオンのときに、テーマ色の文字の色が抜けたり、ダークモードでタブの動きが崩れたりする不具合を直した','【削除した項目】','・ありません'].join('\n')]);
 HIST.unshift(['v1.92m','2026/12/29',['【追加した項目】','・メモの「⋮」メニューに「削除」を追加した(直後は元に戻せる)','・メモとフォルダをピン留めして、一覧の上部に固定できる(「⋮」から)','【変更した項目】','・薄い文字と枠線を濃くし、「⋮」とメニューを見やすくした','・メモのタイトル欄を、囲み枠から下線1本に変えた','・メモを編集中の「⋮」は、編集画面を開いたまま「関連付け・ToDoにする・複製・移動」を出すようにした','・メモの題名を太く大きくし、ボタンの高さと角丸、「?」、カードのアイコンをそろえた','・予定やToDoがないときなどは、案内と次の操作のボタンを出すようにした','・主な操作のボタンと選択中の表示をコーラル色にそろえた','【削除した項目】','・メモの「⋮」メニューの「開く」と「やめる」(開くはカードを押す、閉じるは外側を押す)'].join('\n')]);
 HIST.unshift(['v1.92.1m','2026/12/29',['【追加した項目】','・メモの編集画面の本文にあるURLを、タップ(クリック)で開けるようにした','【変更した項目】','・選択中のタブは背景を塗らず、アイコンだけに色を付けるようにした','・右下の「＋」で出るメニューを、丸い形に戻した','【削除した項目】','・ありません'].join('\n')]);
+HIST.unshift(['v1.92.2m','2026/12/30',['【追加した項目】','・お試し版(C版)を、説明書入りのzipで受け取れるようにした(記録はスマホ版と別に保管)','【変更した項目】','・「開発者向け」の案内を短くし、説明書へ案内するようにした','【削除した項目】','・ありません'].join('\n')]);
 (()=>{
 const RE=/https?:\/\/[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]+/g;
 const cut=u=>{for(;;){const c=u.slice(-1),o={')':'(',']':'['}[c];if(".,;:!?'".includes(c)||(o&&u.split(o).length<u.split(c).length))u=u.slice(0,-1);else return u}};
@@ -4767,5 +4806,34 @@ const seen=new WeakSet(),D=document.getElementById('dlg');
 new MutationObserver(()=>{if(MD()==='rich'||!DR||!DR.m||DR.t)return;D.querySelectorAll('#med,.ed81').forEach(ed=>{if(seen.has(ed)||!ed.textContent)return;seen.add(ed);linkEd(ed)})}).observe(D,{childList:true,subtree:true});
 /* 編集欄の中のリンクは、ここで1回だけ開く(カーソル移動やチェックの切り替えはしない) */
 D.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('#med a.u90,.ed81 a.u90');if(!a)return;e.preventDefault();e.stopPropagation();window.open(a.href,'_blank','noopener,noreferrer')},true)})();
+</script>
+<script>
+/* 1.92.2: C版(お試し版)の配布と案内 */
+(()=>{const MSG='zipをダウンロードして、解凍して説明書を読んで！';
+const cv=()=>APPV.replace(/m$/,'')+'c';
+window.dlCode=async function(){try{const get=async n=>{const r=await fetch(n);if(!r.ok)throw new Error(n+' を取得できませんでした');return r};
+ const src=await(await get('index.html')).text(),v=cv(),base=APPV.replace(/m$/,'')+'c';
+ const note='<!--\n【AI・開発者向けメモ】Looma C版(お試し版)。このHTML1つで動きます。外部との通信を足さないでください。\n作り替えたら: (1) JavaScript内の APPV の末尾の番号を上げる(例: '+v+' → '+v+'.1)。「c」は消さない。 (2) 配列 HIST の先頭に変更内容を足す。\n<meta name="looma-c"> の値は記録の保存先の名前です。変えると、前の記録が見えなくなります。\n-->\n';
+ let h=rep(src,/<meta name="looma-c" content="">/,'<meta name="looma-c" content="'+base+'">');
+ h=rep(h,"APPV='"+APPV+"'","APPV='"+v+"'");
+ h=h.replace(/<link rel="(manifest|apple-touch-icon)"[^>]*>/g,'').replace(/^<!DOCTYPE html>\s*/i,()=>'<!DOCTYPE html>\n'+note);
+ const pdf=new Uint8Array(await(await get('manual-c.pdf')).arrayBuffer()),name='looma-v'+v.replace(/\./g,'_');
+ const u=URL.createObjectURL(mkZip([[name+'.html',new TextEncoder().encode(h)],['説明書PDF.pdf',pdf]])),a=document.createElement('a');a.href=u;a.download=name+'.zip';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)
+ }catch(e){alert('ダウンロードできませんでした。'+he(e))}};
+function rep(s,a,b){const t=s.replace(a,()=>b);if(t===s)throw new Error('コピーを作れませんでした');return t}
+window.vDev=function(){$('#main').innerHTML='<div class="hlw"><div class="hd"><button onclick="hlpBack()">← 戻る</button><h2>お試し版(C版)</h2></div>'
+ +(window.LOOMA_C?'<p>これはお試し版(C版)です。使い方は、zipに入っている説明書を読んでください。</p>'
+ :sr('C版をダウンロード','まずは解凍してくださいね','<button class="p" onclick="dlCode()">ダウンロード</button>')+'<p class="mt">'+MSG+'</p>')+'</div>'};
+for(const id of['dev','q-dev']){const e=HELP.find(x=>x.id===id);if(e){e.t='お試し版(C版)';e.b=[['p','設定 › このアプリ の「開発者向け」から入手します。'+MSG]]}}
+if(!window.LOOMA_C)return;
+window.updRow=()=>'';
+/* 書き出しファイルにも、C版と分かる名前を付ける */
+const sf=window.showSaveFilePicker;if(sf)window.showSaveFilePicker=o=>sf.call(window,{...o,suggestedName:'C版-'+((o&&o.suggestedName)||'')});
+/* 初回の案内は1枚だけ */
+const card=()=>{if(document.getElementById('cg'))return;const d=document.createElement('dialog');d.id='cg';d.innerHTML='<p><b>'+MSG+'</b></p><div class="row" style="justify-content:flex-end"><button type="button" class="p">OK</button></div>';document.body.appendChild(d);d.querySelector('button').onclick=()=>{try{localStorage.setItem('c-guide','1')}catch(e){}d.close();d.remove()};d.showModal()};
+window.g79reset=card;
+const app=document.getElementById('app');const first=()=>{let seen=1;try{seen=localStorage.getItem('c-guide')}catch(e){}if(!seen&&!app.classList.contains('hide')&&!document.querySelector('dialog[open]'))card()};
+new MutationObserver(()=>setTimeout(first,600)).observe(app,{attributes:true,attributeFilter:['class']});
+})();
 </script>
 </body></html>
