@@ -831,7 +831,7 @@ body:not(.md-rich) dialog#dlg:not([open]){transform:translateY(40%);opacity:0;po
    (4) 更新履歴 HIST にも、新しい版の文を追加する(SW_NOTES とは別に持っている)。
    (5) 出力は index.html と sw.js の両方。sw.js が変わらないと、ブラウザは更新に気づかず、「新しいバージョンがあります」の帯も出ない。
    詳しくは README.txt。 */
-const SRC0=document.documentElement.outerHTML,APPV='1.92.2m';
+const SRC0=document.documentElement.outerHTML,APPV='1.92.3m';
 document.getElementById('vr').textContent='v'+APPV;
 const ICONS={
   // ① サイドバー・ドック・プライバシー
@@ -2264,6 +2264,7 @@ const pinF=p=>mHits(p).some(([f,x])=>x.pin);
 function pinFd(p){const h=mHits(p),on=!pinF(p);h.forEach(([f,x])=>{if(on)x.pin=1;else delete x.pin;touch(f)});render()}
 function pin92(f,m){if(m.pin)delete m.pin;else m.pin=1;touch(f);render()}
 const CI_M='<svg class="ci92" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>',CI_F='<svg class="ci92" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+const mic92=t=>{const d={'ピン留め': '<path d="M9 4h6M10 4l-.5 6.5C8 11.300 7 12.500 7 14h10c0-1.500-1-2.700-2.500-3.500L14 4M12 14v6"/>', 'ToDo': '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12l3 3 5-6"/>', '移動': '<path d="M3 6h6l2 2h10v11H3zM9 13.500h7M13 10.500l3 3-3 3"/>', '名前': '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>', '削除': '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>', 'ピンを外': '<path d="M9 4h6M10 4l-.5 6.5C8 11.300 7 12.500 7 14h10c0-1.500-1-2.700-2.500-3.500L14 4M12 14v6"/>'},k=Object.keys(d).find(k=>t.startsWith(k));return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(d[k]||'')+'</svg>'};
 async function exp(){try{LM56.pre();const x={config:CF,years:{},images:{},files:{},sync:{v:1,dev:LM56.dev(),at:Date.now(),seen:LM56.seenMap()}},bad=[],rd=h=>new Promise((ok,ng)=>{h.getFile().then(decB).then(f=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=()=>ng(fr.error||new Error('read'));fr.readAsDataURL(f)},ng)});let nd=0,nt=0,nm=0;for(const f in Y){x.years[f]={todos:Y[f].todos,days:Y[f].days,memos:Y[f].memos,folders:Y[f].folders,fut:Y[f].fut,tb:Y[f].tb||{}};nd+=Object.keys(Y[f].days).length;nt+=Y[f].todos.length;nm+=Y[f].memos.length}
 for(const k of['images','files']){let d=null;try{d=await R.getDirectoryHandle(k)}catch(e){if(e.name!=='NotFoundError')bad.push(k+'フォルダを開けません: '+e.message)}if(!d)continue;try{for await(const[n,h]of d.entries()){if(h.kind!=='file')continue;try{x[k][n]=await rd(h)}catch(e){bad.push(n+'(読み込み失敗)')}}}catch(e){bad.push(k+'の一覧取得に失敗: '+e.message)}}
 for(const n of usedImgs())if(!(n in x.images)&&!bad.some(b=>b.startsWith(n)))bad.push(n+'(見つかりません)');for(const n of usedFiles())if(!(n in x.files)&&!bad.some(b=>b.startsWith(n)))bad.push(n+'(見つかりません)');
@@ -4465,7 +4466,7 @@ fnew=function(){if(!mList())return fnew0();const n=(prompt('フォルダ名')||'
 /* 古い更新履歴を3分類にそろえる */
 HIST.forEach(h=>{if(h[2].includes('【追加した項目】'))return;const g={追加:[],変更:[],削除:[]};let fix='';for(let t of h[2].split(/(?<=。)|\n/)){t=t.trim();const m=t.match(/^【?(追加|変更|削除)[^:：】]{0,6}[:：】]\s*/);if(m){fix=m[1];t=t.slice(m[0].length)}if(t)g[fix||(/なくし|削除|廃止|取りやめ|外しました/.test(t)?'削除':/追加|できるようにな|新しく/.test(t)?'追加':'変更')].push('・'+t)}h[2]=Object.keys(g).map(k=>'【'+k+'した項目】\n'+(g[k].join('\n')||'・ありません')).join('\n')});
 function mPref(k,v){try{if(v===undefined)return localStorage.getItem('looma.'+k);localStorage.setItem('looma.'+k,v)}catch(e){}return null}
-function mMenu(items){const d=$('#dlg');d.innerHTML='<div data-menu>'+items.map((x,i)=>`<button type="button" class="${x[2]||''}" data-i="${i}">${x[0]}</button>`).join('')+'</div>';ED=0;d.querySelectorAll('button').forEach(b=>b.onclick=()=>{d.close();const f=(items[b.dataset.i]||[])[1];if(f)f()});if(!d.open)d.showModal()}
+function mMenu(items){const d=$('#dlg');d.innerHTML='<div data-menu class="tg92'+(items.filter(x=>x[0]!=='削除').length===3?' c3':'')+'">'+items.map((x,i)=>`<button type="button" class="${x[0]==='削除'?'wr':x[2]||''}" data-i="${i}">${mic92(x[0])}<span>${x[0]}</span></button>`).join('')+'</div>';ED=0;d.querySelectorAll('button').forEach(b=>b.onclick=()=>{d.close();const f=(items[b.dataset.i]||[])[1];if(f)f()});if(!d.open)d.showModal()}
 function vMemoNote(){const all=mPaths();while(mP.length&&!all.some(a=>a.length>=mP.length&&mUnder(a,mP)))mP.pop();
 const grid=mPref('mview')!=='list',byName=mPref('msort')!=='date',dir=mPref('mdir')==='-1'?-1:1,cmp=(a,b)=>dir*String(a).localeCompare(String(b),'ja');
 const sub0=[...new Set(all.filter(a=>a.length>mP.length&&mUnder(a,mP)).map(a=>a[mP.length]))].sort(byName?cmp:(a,b)=>a.localeCompare(b,'ja')),k=JSON.stringify(mP),sub=[...sub0].sort((a,b)=>pinF([...mP,b])-pinF([...mP,a])),nf=sub.filter(n=>pinF([...mP,n])).length,M=[];
@@ -4547,6 +4548,7 @@ HIST.unshift(['v1.91m','2026/12/29',['【追加した項目】','・メモの画
 HIST.unshift(['v1.92m','2026/12/29',['【追加した項目】','・メモの「⋮」メニューに「削除」を追加した(直後は元に戻せる)','・メモとフォルダをピン留めして、一覧の上部に固定できる(「⋮」から)','【変更した項目】','・薄い文字と枠線を濃くし、「⋮」とメニューを見やすくした','・メモのタイトル欄を、囲み枠から下線1本に変えた','・メモを編集中の「⋮」は、編集画面を開いたまま「関連付け・ToDoにする・複製・移動」を出すようにした','・メモの題名を太く大きくし、ボタンの高さと角丸、「?」、カードのアイコンをそろえた','・予定やToDoがないときなどは、案内と次の操作のボタンを出すようにした','・主な操作のボタンと選択中の表示をコーラル色にそろえた','【削除した項目】','・メモの「⋮」メニューの「開く」と「やめる」(開くはカードを押す、閉じるは外側を押す)'].join('\n')]);
 HIST.unshift(['v1.92.1m','2026/12/29',['【追加した項目】','・メモの編集画面の本文にあるURLを、タップ(クリック)で開けるようにした','【変更した項目】','・選択中のタブは背景を塗らず、アイコンだけに色を付けるようにした','・右下の「＋」で出るメニューを、丸い形に戻した','【削除した項目】','・ありません'].join('\n')]);
 HIST.unshift(['v1.92.2m','2026/12/30',['【追加した項目】','・お試し版(C版)を、説明書入りのzipで受け取れるようにした(記録はスマホ版と別に保管)','【変更した項目】','・「開発者向け」の案内を短くし、説明書へ案内するようにした','【削除した項目】','・ありません'].join('\n')]);
+HIST.unshift(['v1.92.3m','2026/12/31',['【追加した項目】','・メモの編集中の「⋮」から、そのメモを削除できる(直後は元に戻せる)','【変更した項目】','・「⋮」メニューの配置を、一覧でも編集中でも同じタイルにそろえた','【削除した項目】','・ありません'].join('\n')]);
 (()=>{
 const RE=/https?:\/\/[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]+/g;
 const cut=u=>{for(;;){const c=u.slice(-1),o={')':'(',']':'['}[c];if(".,;:!?'".includes(c)||(o&&u.split(o).length<u.split(c).length))u=u.slice(0,-1);else return u}};
@@ -4722,8 +4724,8 @@ let nt=0;
 function note(msg,undo){$('#note92')?.remove();const n=document.createElement('div');n.id='note92';n.textContent=msg;if(undo){const b=document.createElement('button');b.textContent='元に戻す';b.onclick=()=>{undo();n.remove()};n.appendChild(b)}$('#dlg').appendChild(n);clearTimeout(nt);nt=setTimeout(()=>n.remove(),undo?6000:2500)}
 function show(h){S.innerHTML=h;if(!S.open)S.showModal()}
 mMore=function(){if(atWait())return;colM();
- show('<div class="g92">'+[['rel','関連付け','<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>'],['todo','ToDoにする','<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12l3 3 5-6"/>'],['copy','複製','<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>'],['move','移動','<path d="M3 6h6l2 2h10v11H3zM9 13.5h7M13 10.5l3 3-3 3"/>']].map(([k,t,d])=>'<button type="button" data-k="'+k+'">'+icon(d)+t+'</button>').join('')+'</div>');
- const F={rel,todo,copy,move};S.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>F[b.dataset.k]())};
+ show('<div class="g92 tg92">'+[['rel','関連付け','<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>'],['todo','ToDoにする','<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12l3 3 5-6"/>'],['copy','複製','<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>'],['move','移動','<path d="M3 6h6l2 2h10v11H3zM9 13.5h7M13 10.5l3 3-3 3"/>']].map(([k,t,d])=>'<button type="button" data-k="'+k+'">'+icon(d)+t+'</button>').join('')+'<button type="button" class="wr" data-k="del">'+mic92('削除')+'削除</button></div>');
+ const F={rel,todo,copy,move,del(){S.close();delM()}};S.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>F[b.dataset.k]())};
 function rel(){const id=DR.m.id,r=relData(id),have=new Set(r.i.map(x=>x.o.id));
  const T=todos().filter(t=>!have.has(t.id)),M=memoAll().filter(([f,m])=>m.id!==id&&!have.has(m.id)).slice(0,300);
  show('<h3>関連付け</h3>'+r.i.map(x=>'<div class="r92 card"><span>'+esc(itT(x))+'</span><button type="button" data-del="'+x.o.id+'">解除</button></div>').join('')
@@ -4836,4 +4838,14 @@ const app=document.getElementById('app');const first=()=>{let seen=1;try{seen=lo
 new MutationObserver(()=>setTimeout(first,600)).observe(app,{attributes:true,attributeFilter:['class']});
 })();
 </script>
+<style>
+/* 1.92.3: 「⋮」のメニューは、外(一覧)も中(編集中)も同じタイル。削除は一番下に横いっぱい */
+.tg92{display:grid!important;grid-template-columns:1fr 1fr;gap:10px}
+.tg92.c3{grid-template-columns:repeat(3,1fr)}
+:is(#dlg,#mm92) .tg92 button{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:80px!important;width:100%;margin:0!important;text-align:center!important;font-size:15px!important;font-weight:700;border:1px solid var(--ln)!important;border-radius:16px!important}
+.tg92 svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+:is(#dlg,#mm92) .tg92 button.wr{grid-column:1/-1;flex-direction:row;gap:10px;min-height:52px!important;color:var(--wr)}
+:is(#dlg,#mm92) .tg92 button.wr svg{width:20px;height:20px;stroke:var(--wr)}
+#mm92::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:var(--ln);margin:-8px auto 14px}
+</style>
 </body></html>
