@@ -1,3 +1,5 @@
+1.94m(2027-01-02): index.html末尾の追加script2つが1.94の変更点。次の版では APPV・sw.jsのSW_VER/SW_NOTES・HIST を更新し、index.htmlとsw.jsの両方を出力する。
+
 【1.93m】
   ・ICS取り込み(末尾の script、icsOpen)。PC版と同じコード。取り込んだ項目には任意の ics(UIDなど)が付く。
 
