@@ -1,3 +1,13 @@
+【1.93m】
+  ・ICS取り込み(末尾の script、icsOpen)。PC版と同じコード。取り込んだ項目には任意の ics(UIDなど)が付く。
+
+【1.92.4m】
+  ・対応を iOS 16.4 以降に広げた。下限の理由は、正規表現の後読み (?<=) (16.4より前は本体が文法エラー)と CompressionStream。
+  ・createWritable がない環境だけ、head の LoomaStore がワーカー(createSyncAccessHandle)で保存する。書く前の控えは IndexedDB「looma-wal」。
+  ・ワーカーは blob: なので、CSP の worker-src に blob: を足した(外部通信はしない)。
+  ・light-dark() は @supports で分け、古い環境は固定の色にした。
+  ・今後、iOS 16.4 より新しい機能を足すときは、代わりの書き方を用意すること。
+
 【1.92.3m】
   ・「⋮」メニューは .tg92(タイル)。編集中の⋮に削除(delM。元に戻すつき)。
 

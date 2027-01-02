@@ -3,9 +3,9 @@
 // スマホ版の置き場所（looma-mobile-edition/）は、インストール済み端末の
 // 更新とデータ保存のため、絶対に移動・改名しないこと。
 const LOOMA_VERSION = Object.freeze({
-  site: '1.40.5',
-  pc: '1.92.3',
-  mobile: '1.92.3m',
+  site: '1.40.6',
+  pc: '1.93',
+  mobile: '1.93m',
   mobileEdition: 'Looma mobile edition'
 });
 window.LOOMAVERSION = LOOMA_VERSION;
